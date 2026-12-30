@@ -161,7 +161,3 @@ Kist_EnCode/
 Built by **Ayush Jha**
 
 </div>
-
-## 🚀 Deploy on Vercel
-
-Import this repository at vercel.com/new, choose the **Other** framework preset, leave the build command empty and deploy. `.vercelignore` publishes only `index.html`.
