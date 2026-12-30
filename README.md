@@ -122,6 +122,8 @@ A flag is something to check, **not an accusation**. The stop line is shown in t
 
 ```
 Kist_EnCode/
+├── index.html             # Static demo for Vercel
+├── docs/                  # Deck, demo script, submission notes
 ├── app.py                 # Web interface and goal reading
 ├── model.py               # Features, prediction, calibration, evaluation
 ├── planner.py             # Trend, audit, allocation, "why not"
@@ -159,3 +161,7 @@ Kist_EnCode/
 Built by **Ayush Jha**
 
 </div>
+
+## 🚀 Deploy on Vercel
+
+Import this repository at vercel.com/new, choose the **Other** framework preset, leave the build command empty and deploy. `.vercelignore` publishes only `index.html`.
