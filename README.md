@@ -8,6 +8,7 @@
 EnCode 2027, IIT Guwahati, in association with Live2.ai
 
 [![Repository](https://img.shields.io/badge/GitHub-Kist__EnCode-2E1B10?style=flat&logo=github)](https://github.com/ayushjha16012005-lgtm/Kist_EnCode)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fayushjha16012005-lgtm%2FKist_EnCode)
 
 </div>
 
