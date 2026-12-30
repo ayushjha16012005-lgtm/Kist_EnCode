@@ -1,49 +1,161 @@
-# Kist: creator budgets paid in instalments
 
-Built for EnCode 2027, "Spend It Right" (IIT Guwahati x Live2.ai).
+<div align="center">
 
-A brand says what it wants and its budget. Kist picks creators, predicts views with an 80% range, pays for one post first, and holds later payments until that post reaches its stop line.
+# 🪙 KIST (किस्त)
+### *Pay for one post. Let it earn the next.*
+**Spend It Right: an AI co-pilot for creator campaigns**
 
-## Quick start
-    pip install -r requirements.txt
-    streamlit run app.py
+EnCode 2027, IIT Guwahati, in association with Live2.ai
 
-Without `data/posts.csv` the app runs in **demo mode on synthetic data**.
+[![Repository](https://img.shields.io/badge/GitHub-Kist__EnCode-2E1B10?style=flat&logo=github)](https://github.com/ayushjha16012005-lgtm/Kist_EnCode)
 
-Try: `We're launching a sunscreen for college students, 10 lakh`, then `why not C07`, `drop C03`, `cut the budget to ₹6,00,000`.
+</div>
 
-## Real data
-1. Create a YouTube Data API v3 key in Google Cloud.
-2. Put 40-60 public channel handles in `channels.txt`, one per line.
-3. `YT_KEY=... python collect.py channels.txt`
-4. `python model.py` runs the later-posts test.
+---
 
-Set `ANTHROPIC_API_KEY` for language-model goal reading and the language-model guessing baseline.
+A brand types its goal and budget in one sentence. Kist picks creators, predicts views with an 80% range and pays in instalments: the first post now, the next only if the first reaches its stop line.
 
-## System design
-    goal sentence -> words only (LLM or keywords); budget read from the text
-    posts.csv -> Influencer Intel (quantile boosting + conformal range)
-              -> Trend Scout (change in on-topic title share)
-              -> Campaign Auditor (like ratio, view spikes)
-              -> instalment allocator -> one plan -> approve and download
+> **Project status:** working prototype, tested on synthetic data only. No real-data accuracy is claimed yet.
 
-| File | Job |
+---
+
+## 🏛️ System Architecture
+
+```mermaid
+graph TD
+    Manager["🧑‍💼 Manager: goal + budget"] --> App["📱 Streamlit app (app.py)"]
+    App --> Words["🗣️ Goal reader (language model or keywords)"]
+    Data["📊 data/posts.csv"] --> Intel["📈 Influencer Intel (quantile model + 80% range)"]
+    Data --> Trend["🔭 Trend Scout (topic momentum)"]
+    Data --> Audit["🛡️ Campaign Auditor (unusual patterns)"]
+    Words --> Plan["🪙 Instalment allocator (planner.py)"]
+    Intel --> Plan
+    Trend --> Plan
+    Audit --> Plan
+    Plan --> Approve["✅ Question, change, approve, download"]
+```
+
+---
+
+## ⚡ 5-Minute Setup
+
+Needs Python 3.10 or newer.
+
+```bash
+git clone https://github.com/ayushjha16012005-lgtm/Kist_EnCode.git
+cd Kist_EnCode
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Without `data/posts.csv`, the app starts in **demo mode** with synthetic creators and says so on screen.
+
+### Use real YouTube data
+1. Create a **YouTube Data API v3** key in Google Cloud.
+2. Add 40–60 public channel handles to `channels.txt`, one per line.
+3. Collect and test:
+```bash
+export YT_KEY=your_key
+python collect.py channels.txt
+python model.py
+```
+
+### Optional language model
+```bash
+export ANTHROPIC_API_KEY=your_key
+```
+It reads the goal sentence and runs the guessing baseline. Without it, the app uses keywords.
+
+---
+
+## 💬 Try It
+
+| You type | Kist does |
 |---|---|
-| `collect.py` | Fetches public video statistics; creators become C01, C02... |
-| `model.py` | Features, model, calibration, four checks |
-| `planner.py` | Trend, audit, allocation, "why not" |
-| `app.py` | Web interface |
+| `We're launching a sunscreen for college students, 10 lakh` | Builds the first plan |
+| `why not C07` | Explains why that creator was left out |
+| `drop C03` | Rebuilds the plan without them |
+| `cut the budget to ₹6,00,000` | Re-allocates the money |
 
-Allocation rules: at most 25% of budget per creator and 3 posts; a flagged creator gets one trial post and at most 10%. A flag is something to check, not an accusation.
+---
 
-## Checks
-`python model.py` reports: a later-posts split, the recent-median and language-model baselines, 80% range coverage, and our picks against the most-followed creators.
+## 🤝 How the Agents Settle Disagreements
 
-    pip install -r requirements-dev.txt && pytest
+| Situation | Decision |
+|---|---|
+| Clean numbers | Up to 3 posts, at most 25% of the budget |
+| Later posts | Held until post 1 reaches 80% of predicted views |
+| Unusual like ratio or one extreme spike | One trial post, at most 10% of the budget |
+| Rising topic but flagged numbers | The flag wins |
 
-## Limits
-- Counts are as recorded at collection time, so earlier-post features carry some leakage.
-- Prices are simulated.
+A flag is something to check, **not an accusation**. The stop line is shown in the plan; Kist does not yet move money or track the live post.
+
+---
+
+## 🔬 Model and Tests
+
+- Gradient-boosted quantile models predict views relative to the creator's recent median.
+- A conformal correction calibrates the 80% range.
+- Features come from earlier posts and the planned post's details.
+
+`python model.py` reports four checks:
+
+1. Train on older posts, test on later ones.
+2. Compare with the creator's recent median and a language-model guess.
+3. Measure how many real results fall inside the 80% range.
+4. Compare Kist's picks with the most-followed creators on the same budget.
+
+---
+
+## 📜 Available Commands
+
+| Command | Description |
+|---|---|
+| `streamlit run app.py` | Start the web app |
+| `python collect.py channels.txt` | Collect public video statistics |
+| `python model.py` | Run the evaluation |
+| `pip install -r requirements-dev.txt && pytest` | Check budget and spending caps |
+
+---
+
+## 📁 Repository Structure
+
+```
+Kist_EnCode/
+├── app.py                 # Web interface and goal reading
+├── model.py               # Features, prediction, calibration, evaluation
+├── planner.py             # Trend, audit, allocation, "why not"
+├── collect.py             # YouTube data collector
+├── demo.py                # Synthetic data for demo mode
+├── test_kist.py           # Budget and cap test
+├── requirements.txt
+└── requirements-dev.txt
+```
+
+---
+
+## 🔐 Privacy Commitments
+
+1. **Hidden names:** creators are saved as C01, C02 and so on. Titles are stored and may still identify a channel.
+2. **No contact:** Kist uses public statistics and never messages creators.
+3. **Kept out of Git:** `data/`, `channels.txt` and `.env` are ignored.
+
+---
+
+## ⚠️ Honest Limits
+
+- Creator prices are **simulated**.
+- Views and followers are as recorded at collection, so earlier-post features carry some leakage.
 - The plan test is small: one post per creator.
-- Trend and audit agents are simple heuristics. There is no content-suitability classifier.
+- Trend and audit agents are simple rules, with no content-suitability classifier.
 - Check YouTube API developer policies on storage and derived metrics before using collected data.
+
+---
+
+<div align="center">
+
+*Spend it right, one kist at a time.* 🇮🇳
+
+Built by **Ayush Jha**
+
+</div>
