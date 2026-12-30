@@ -1,5 +1,5 @@
 """Predict a post's views relative to the creator's recent median, with a calibrated 80% range."""
-import re, json, numpy as np, pandas as pd
+import os, re, json, requests, numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor as GB
 
 F = ["prior_med", "prior_spread", "gap_days", "duration_s", "hour", "dow", "title_len", "similar_lift", "n_prior"]
@@ -15,7 +15,12 @@ def row(past, title, when, duration):
         title_len=len(title), similar_lift=np.log((sim.views.median() + 1) / med) if len(sim) else 0, n_prior=len(past))
 
 def load(path="data/posts.csv", today=None):
-    d = pd.read_csv(path, parse_dates=["published"]).sort_values("published")
+    if not os.path.exists(path):
+        from demo import posts
+        d = posts()
+    else:
+        d = pd.read_csv(path, parse_dates=["published"])
+    d = d.sort_values("published")
     # views are cumulative, so drop posts too young to have settled
     return d[d.published <= (pd.Timestamp(today, tz=d.published.dt.tz) if today else d.published.max() - pd.Timedelta(days=30))]
 
@@ -66,7 +71,28 @@ def evaluate(d, budget=1_000_000):
             left, famous = left - r.price, famous + r.views
     res.update(plan_real_views=int(first[first.creator.isin(ours.creator)].views.sum()),
                most_followed_real_views=int(famous), prices="SIMULATED")
+    if os.getenv("ANTHROPIC_API_KEY"):
+        s = test.sample(min(100, len(test)), random_state=0)
+        g = np.array([llm_guess(r) for r in s.itertuples()])
+        err = lambda p: float(np.nanmean(np.abs(np.log1p(p) - np.log1p(s.views.values))[~np.isnan(g)]))
+        res.update(llm_sample=int((~np.isnan(g)).sum()), llm_log_mae=err(g),
+                   model_log_mae_same_sample=err(s.pred.values), recent_log_mae_same_sample=err(s.base.values))
     return res
 
+def llm_guess(r):
+    """Baseline: a language model sees the same information as our model."""
+    info = {k: round(float(getattr(r, k)), 3) for k in F} | {"title": r.title, "recent_median_views": int(r.base)}
+    try:
+        x = requests.post("https://api.anthropic.com/v1/messages", timeout=30,
+            headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"},
+            json={"model": "claude-haiku-5-5", "max_tokens": 200, "messages": [{"role": "user", "content":
+                f"Guess the views this YouTube video will get. Reply with one integer only. {json.dumps(info)}"}]})
+        x.raise_for_status()
+        return float(re.sub(r"\D", "", "".join(b.get("text", "") for b in x.json()["content"])))
+    except Exception:
+        return np.nan
+
 if __name__ == "__main__":
+    if not os.path.exists("data/posts.csv"):
+        print("DEMO DATA: these numbers are synthetic and must not be reported.")
     print(json.dumps(evaluate(load()), indent=2))

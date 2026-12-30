@@ -8,7 +8,10 @@ def get(path, **p):
 
 rows = []
 for i, h in enumerate(l.strip() for l in open(sys.argv[1]) if l.strip()):
-    ch = get("channels", part="contentDetails,statistics", forHandle=h)["items"][0]
+    found = get("channels", part="contentDetails,statistics", forHandle=h).get("items")
+    if not found:
+        print(f"line {i+1}: channel not found, skipped"); continue
+    ch = found[0]
     pl, tok, ids = ch["contentDetails"]["relatedPlaylists"]["uploads"], "", []
     while len(ids) < 150 and tok is not None:
         j = get("playlistItems", part="contentDetails", playlistId=pl, maxResults=50, pageToken=tok)

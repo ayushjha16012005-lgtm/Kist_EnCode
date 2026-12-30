@@ -39,6 +39,8 @@ def money(text):
 s = st.session_state
 s.setdefault("topics", set()); s.setdefault("avoid", set()); s.setdefault("budget", None); s.setdefault("drop", set()); s.setdefault("note", "")
 d, model = setup()
+if not os.path.exists("data/posts.csv"):
+    st.error("Demo mode: every creator and number here is synthetic. Run collect.py for real data.")
 msg = st.chat_input("We're launching a sunscreen for college students, ₹10 lakh")
 if msg:
     s.note = ""
